@@ -22,9 +22,7 @@ import {
     Popper,
     Stack,
     Typography,
-    Chip,
-    Tab,
-    Tabs
+    Chip
 } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 
@@ -39,21 +37,12 @@ import AgentflowGeneratorDialog from '@/ui-component/dialog/AgentflowGeneratorDi
 
 // icons
 import { IconPlus, IconSearch, IconMinus, IconX, IconSparkles } from '@tabler/icons-react'
-import LlamaindexPNG from '@/assets/images/llamaindex.png'
-import LangChainPNG from '@/assets/images/langchain.png'
-import utilNodesPNG from '@/assets/images/utilNodes.png'
 
 // const
 import { baseURL, AGENTFLOW_ICONS } from '@/store/constant'
 import { SET_COMPONENT_NODES } from '@/store/actions'
 
 // ==============================|| ADD NODES||============================== //
-function a11yProps(index) {
-    return {
-        id: `attachment-tab-${index}`,
-        'aria-controls': `attachment-tabpanel-${index}`
-    }
-}
 
 const blacklistCategoriesForAgentCanvas = ['Agents', 'Memory', 'Record Manager', 'Utilities']
 
@@ -79,7 +68,6 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
     const [nodes, setNodes] = useState({})
     const [open, setOpen] = useState(false)
     const [categoryExpanded, setCategoryExpanded] = useState({})
-    const [tabValue, setTabValue] = useState(0)
 
     const [openDialog, setOpenDialog] = useState(false)
     const [dialogProps, setDialogProps] = useState({})
@@ -95,11 +83,6 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
         if (curr) {
             curr.scrollTop = 0
         }
-    }
-
-    const handleTabChange = (event, newValue) => {
-        setTabValue(newValue)
-        filterSearch(searchValue, newValue)
     }
 
     const addException = (category) => {
@@ -232,34 +215,26 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
         return scoreAndSortNodes(nodes, value)
     }
 
-    const filterSearch = (value, newTabValue) => {
+    const filterSearch = (value) => {
         setSearchValue(value)
         setTimeout(() => {
             if (value) {
                 const returnData = getSearchedNodes(value)
-                groupByCategory(returnData, newTabValue ?? tabValue, true)
+                groupByCategory(returnData, true)
                 scrollTop()
             } else if (value === '') {
-                groupByCategory(nodesData, newTabValue ?? tabValue)
+                groupByCategory(nodesData, false)
                 scrollTop()
             }
         }, 500)
     }
 
     const groupByTags = (nodes, newTabValue = 0) => {
-        const langchainNodes = nodes.filter((nd) => !nd.tags)
-        const llmaindexNodes = nodes.filter((nd) => nd.tags && nd.tags.includes('LlamaIndex'))
-        const utilitiesNodes = nodes.filter((nd) => nd.tags && nd.tags.includes('Utilities'))
-        if (newTabValue === 0) {
-            return langchainNodes
-        } else if (newTabValue === 1) {
-            return llmaindexNodes
-        } else {
-            return utilitiesNodes
-        }
+        // Return all nodes without filtering by tags
+        return nodes
     }
 
-    const groupByCategory = (nodes, newTabValue, isFilter) => {
+    const groupByCategory = (nodes, isFilter) => {
         if (isAgentCanvas) {
             const accordianCategories = {}
             const result = nodes.reduce(function (r, a) {
@@ -301,9 +276,8 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
             accordianCategories['Agent Flows'] = true
             setCategoryExpanded(accordianCategories)
         } else {
-            const taggedNodes = groupByTags(nodes, newTabValue)
             const accordianCategories = {}
-            const result = taggedNodes.reduce(function (r, a) {
+            const result = nodes.reduce(function (r, a) {
                 r[a.category] = r[a.category] || []
                 r[a.category].push(a)
                 accordianCategories[a.category] = isFilter ? true : false
@@ -347,16 +321,6 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
     const onDragStart = (event, node) => {
         event.dataTransfer.setData('application/reactflow', JSON.stringify(node))
         event.dataTransfer.effectAllowed = 'move'
-    }
-
-    const getImage = (tabValue) => {
-        if (tabValue === 0) {
-            return LangChainPNG
-        } else if (tabValue === 1) {
-            return LlamaindexPNG
-        } else {
-            return utilNodesPNG
-        }
     }
 
     const renderIcon = (node) => {
@@ -514,44 +478,6 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
                                                 'aria-label': 'weight'
                                             }}
                                         />
-                                        {!isAgentCanvas && (
-                                            <Tabs
-                                                sx={{ position: 'relative', minHeight: '50px', height: '50px' }}
-                                                variant='fullWidth'
-                                                value={tabValue}
-                                                onChange={handleTabChange}
-                                                aria-label='tabs'
-                                            >
-                                                {['LangChain', 'LlamaIndex', 'Utilities'].map((item, index) => (
-                                                    <Tab
-                                                        icon={
-                                                            <div
-                                                                style={{
-                                                                    borderRadius: '50%'
-                                                                }}
-                                                            >
-                                                                <img
-                                                                    style={{
-                                                                        width: '20px',
-                                                                        height: '20px',
-                                                                        borderRadius: '50%',
-                                                                        objectFit: 'contain'
-                                                                    }}
-                                                                    src={getImage(index)}
-                                                                    alt={item}
-                                                                />
-                                                            </div>
-                                                        }
-                                                        iconPosition='start'
-                                                        sx={{ minHeight: '50px', height: '50px' }}
-                                                        key={index}
-                                                        label={item}
-                                                        {...a11yProps(index)}
-                                                    ></Tab>
-                                                ))}
-                                            </Tabs>
-                                        )}
-
                                         <Divider />
                                     </Box>
                                     <PerfectScrollbar
